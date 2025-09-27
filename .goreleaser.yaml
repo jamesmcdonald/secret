@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+env:
+  - CGO_ENABLED=0
+builds:
+  - hooks:
+      pre: go generate ./...
+archives:
+  - formats:
+      - binary
