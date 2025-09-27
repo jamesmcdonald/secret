@@ -1,11 +1,7 @@
 package main
 
-import (
-	"fmt"
-
-	"github.com/jamesmcdonald/secret/internal/version"
-)
+import "github.com/jamesmcdonald/secret/cmd"
 
 func main() {
-	fmt.Printf("Version %s [%s]\n", version.Version, version.Commit)
+	cmd.Execute("gcp")
 }
