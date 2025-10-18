@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	_ "github.com/jamesmcdonald/secret/internal/secret/gcp"
 	"github.com/jamesmcdonald/secret/internal/version"
 	"github.com/spf13/cobra"
 )
