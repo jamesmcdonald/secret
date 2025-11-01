@@ -20,6 +20,40 @@ func New() *Secret {
 	}
 }
 
+func NewWithData(data map[string]string) *Secret {
+	s := New()
+	s.data = data
+	return s
+}
+
+func NewWithDataAndMeta(data, metadata map[string]string) *Secret {
+	s := New()
+	s.data = data
+	s.metadata = metadata
+	return s
+}
+
+func (s *Secret) SetMetadata(key, value string) {
+	s.metadata[key] = value
+}
+
+func (s *Secret) MetadataValue(key string) (string, bool) {
+	value, ok := s.metadata[key]
+	return value, ok
+}
+
+func (s *Secret) Metadata() map[string]string {
+	copy := make(map[string]string)
+	maps.Copy(copy, s.metadata)
+	return copy
+}
+
+func (s *Secret) Data() map[string]string {
+	copy := make(map[string]string)
+	maps.Copy(copy, s.data)
+	return copy
+}
+
 // Set method    adds a key-value pair to the secret. If the value starts
 // with @, the rest is treated as a filename to read the value from.
 func (s *Secret) Set(key, value string) error {

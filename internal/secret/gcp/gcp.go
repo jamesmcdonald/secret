@@ -2,6 +2,7 @@ package gcp
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -17,21 +18,24 @@ func init() {
 }
 
 func New(config map[string]any) (secret.Store, error) {
-	fmt.Println("gcp new")
 	store := &gcpStore{}
 	err := configspec.Apply(store, config)
+	store.completers = map[string]Completer{
+		"projects": listProjects,
+		"secrets":  store.listSecrets,
+	}
 	return store, err
 }
 
 type gcpStore struct {
-	Project   string `configspec:"project,desc=GCP Project ID"`
-	Env       string `configspec:"env,short=e,desc=Environment"`
-	Namespace string `configspec:"namespace,short=n,desc=Kubernetes Namespace for env secrets"`
-	client    *secretmanager.Client
+	Project    string `configspec:"project,desc=GCP Project ID,complete=projects"`
+	Env        string `configspec:"env,short=e,desc=Environment"`
+	Namespace  string `configspec:"namespace,short=n,desc=Kubernetes Namespace for env secrets"`
+	client     *secretmanager.Client
+	completers map[string]Completer
 }
 
 func (s *gcpStore) Connect() error {
-	fmt.Println("gcp connect")
 	if s.client != nil {
 		return nil
 	}
@@ -60,16 +64,50 @@ func (s *gcpStore) Connect() error {
 func (s *gcpStore) Create(ctx context.Context, name string, sec *secret.Secret) error {
 	return nil
 }
+
 func (s *gcpStore) Get(ctx context.Context, name string) (*secret.Secret, error) {
-	return nil, nil
+	accessRequest := &secretmanagerpb.AccessSecretVersionRequest{
+		Name: fmt.Sprintf("projects/%s/secrets/%s/versions/latest", s.Project, name),
+	}
+	ares, err := s.client.AccessSecretVersion(ctx, accessRequest)
+	if err != nil {
+		return nil, fmt.Errorf("failed to access secret version: %w", err)
+	}
+	var data map[string]string
+	err = json.Unmarshal(ares.Payload.Data, &data)
+	if err != nil {
+		return nil, fmt.Errorf("failed to unmarshal secret data: %w", err)
+	}
+
+	secretRequest := &secretmanagerpb.GetSecretRequest{
+		Name: fmt.Sprintf("projects/%s/secrets/%s", s.Project, name),
+	}
+	res, err := s.client.GetSecret(ctx, secretRequest)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get secret: %w", err)
+	}
+	sec := secret.NewWithDataAndMeta(data, res.Labels)
+
+	return sec, nil
 }
+
 func (s *gcpStore) Exists(ctx context.Context, name string) (bool, error) {
-	return false, nil
+	accessRequest := &secretmanagerpb.AccessSecretVersionRequest{
+		Name: fmt.Sprintf("projects/%s/secrets/%s/versions/latest", s.Project, name),
+	}
+	_, err := s.client.AccessSecretVersion(ctx, accessRequest)
+	return err == nil, err
 }
 func (s *gcpStore) GetRaw(ctx context.Context, name string) ([]byte, error) {
 	return nil, nil
 }
 func (s *gcpStore) Put(ctx context.Context, name string, sec *secret.Secret) (int, error) {
+	// addRequest := &secretmanagerpb.AddSecretVersionRequest{
+	// 	Parent: fmt.Sprintf("projects/%s/secrets/%s", s.Project, name),
+	// 	Payload: &secretmanagerpb.SecretPayload{
+	// 		Data: []byte{},
+	// 	},
+	// }
 	return 0, nil
 }
 func (s *gcpStore) Update(ctx context.Context, name string, sec *secret.Secret) error {

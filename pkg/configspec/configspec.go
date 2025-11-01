@@ -14,6 +14,7 @@ type Field struct {
 	Default     any
 	Description string
 	Short       string
+	Completer   string
 }
 
 func parseDefaultValue(def string, t reflect.Type) any {
@@ -70,6 +71,8 @@ func FromStruct(v any) []Field {
 			case strings.HasPrefix(part, "short="):
 				short := strings.TrimPrefix(part, "short=")
 				spec.Short = short
+			case strings.HasPrefix(part, "complete="):
+				spec.Completer = strings.TrimPrefix(part, "complete=")
 			}
 		}
 		fields = append(fields, spec)

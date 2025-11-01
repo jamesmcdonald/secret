@@ -1,11 +1,14 @@
 package cobra
 
 import (
+	"context"
+
+	"github.com/jamesmcdonald/secret/internal/secret"
 	"github.com/jamesmcdonald/secret/pkg/configspec"
-	"github.com/spf13/cobra"
+	. "github.com/spf13/cobra"
 )
 
-func BindFlags(cmd *cobra.Command, source any) {
+func BindFlags(cmd *Command, source any, backend string) {
 	config := configspec.FromStruct(source)
 
 	for _, param := range config {
@@ -43,6 +46,26 @@ func BindFlags(cmd *cobra.Command, source any) {
 		}
 		if param.Required {
 			cmd.MarkFlagRequired(param.Name)
+		}
+		if param.Completer != "" {
+			cmd.RegisterFlagCompletionFunc(param.Name, func(cmd *Command, args []string, toComplete string) ([]string, error) {
+				// Create a temporary store to get completions
+				store, err := secret.NewStore(backend, nil, false)
+				if err != nil {
+					return nil, err
+				}
+				// Collect current flag values
+				config := CollectFlags(cmd, store)
+				store, err = secret.NewStore(backend, config, true)
+				if err != nil {
+					// If connect fails, try without connecting
+					store, err = secret.NewStore(backend, config, false)
+					if err != nil {
+						return nil, err
+					}
+				}
+				return store.Complete(context.Background(), param.Completer, toComplete)
+			})
 		}
 	}
 }

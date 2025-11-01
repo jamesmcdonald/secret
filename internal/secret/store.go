@@ -13,6 +13,8 @@ type ListResult struct {
 
 type Store interface {
 	Connect() error
+	Complete(ctx context.Context, completer, partial string) ([]string, error)
+
 	Create(ctx context.Context, name string, s *Secret) error
 	Get(ctx context.Context, name string) (*Secret, error)
 	Exists(ctx context.Context, name string) (bool, error)

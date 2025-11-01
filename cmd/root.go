@@ -27,6 +27,7 @@ func createRootCmd(backend string) *cobra.Command {
 	rootCmd.PersistentFlags().String("backend", "gcp", "Secret backend")
 	_ = rootCmd.PersistentFlags().MarkHidden("backend")
 	rootCmd.AddCommand(createListCmd(backend))
+	rootCmd.AddCommand(createReadCmd(backend))
 	return rootCmd
 }
 

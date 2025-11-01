@@ -36,7 +36,7 @@ func createListCmd(backend string) *cobra.Command {
 			return nil
 		},
 	}
-	cobracs.BindFlags(cmd, be)
+	cobracs.BindFlags(cmd, be, backend)
 	// get completers from backend
 	cmd.Flags().BoolP("filter", "f", false, "Filter listing")
 	return cmd
